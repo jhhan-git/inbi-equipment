@@ -113,7 +113,7 @@ dialog::backdrop{background:#0b132b88}
 .doc .blk{border:1px solid #444;margin-bottom:4mm;page-break-inside:avoid;break-inside:avoid}
 .doc .blk table td,.doc .blk table th{border-width:0 1px 1px 0}
 .doc .blk table tr>*:last-child{border-right:0}
-.doc .imgs{display:flex;gap:2mm;padding:2mm;height:54mm}
+.doc .imgs{display:flex;gap:2mm;padding:2mm;height:46mm}
 .doc .imgs div{flex:1;border:1px solid #bbb;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fafafa}
 .doc .imgs img{max-width:100%;max-height:100%;object-fit:contain}
 .doc .imgs .none{color:#888;font-size:9pt}
@@ -375,6 +375,9 @@ function applyMyDept(){const d=settings.myDept&&settings.myDept!=='*'?settings.m
 
 /* ================= 계산 ================= */
 function lifeOf(it){return it.life2>0?it.life2:it.life}
+function overTxt(it){const e=endOf(it);if(!e)return '-';const[ey,em,ed]=e.split('-').map(Number),[ry,rm,rd]=settings.ref.split('-').map(Number);
+  let m=(ry-ey)*12+(rm-em)-(rd<ed?1:0);const f=n=>{const y=Math.floor(n/12),k=n%12;return (y?y+'년 ':'')+(k?k+'개월':(y?'':'0개월'))};
+  if(e<=settings.ref)return m<1?'만료(1개월 미만 초과)':f(m).trim()+' 초과';m=(ey-ry)*12+(em-rm)-(ed<rd?1:0);return '만료 전 ('+(m<1?'1개월 미만':f(m).trim())+' 남음)'}
 function endOf(it){if(!it.acq)return '';const[y,m,d]=it.acq.split('-').map(Number);const L=lifeOf(it)||0;const e=new Date(Date.UTC(y+Math.floor(L),m-1,d));return e.toISOString().slice(0,10)}
 function used(it){if(!it.acq)return 0;return (new Date(settings.ref)-new Date(it.acq))/(365.25*864e5)}
 function isExp(it){return typeof it.exp==='boolean'?it.exp:!!(endOf(it)&&endOf(it)<=settings.ref)}
@@ -702,6 +705,7 @@ function buildDoc(doc){
   if(doc==='photo'){let no=0;const blocks=G.map(g=>{const ph=g.photos.slice(0,3);
       return `<div class="blk"><table><tr><th style="width:12mm">연번</th><td class="c" style="width:12mm">${++no}</td><th style="width:20mm">품명</th><td>${esc(g.name)} <span style="font-size:8pt">(${esc(g.spec)})</span></td><th style="width:18mm">실습실</th><td>${esc(g.room)}${g.loc?` <span style="font-size:7.5pt">(${esc(g.loc)})</span>`:''}</td></tr>
       <tr><th>물품고유번호</th><td colspan="3">${esc(idRuns(g.list.map(i=>i.id)))}${g.qty>1?` (${g.qty}대)`:''}</td><th>취득일</th><td>${esc(g.acq)} · ${won(g.amt)}원</td></tr>
+      <tr><th>내용연수</th><td colspan="3">${lifeOf(g)}년 · 만료일 ${esc(endOf(g))}</td><th>경과</th><td><b>${esc(overTxt(g))}</b></td></tr>
       <tr><th>불용사유</th><td colspan="5">${esc(g.reason||'-')}${g.memo?' · '+esc(g.memo):''}</td></tr></table>
       <div class="imgs">${ph.length?ph.map(p=>`<div><img src="${photos.get(p)||''}"></div>`).join(''):'<div><span class="none">사진 없음</span></div>'}</div></div>`});
     return {n:L.length,size:'A4 portrait',html:`<div class="doc page">${docHead('photo')}${blocks.join('')}</div>`}}
@@ -788,7 +792,7 @@ async function exportJoseo(){
   for(let k=0;k<G.length;k++){const g=G[k],rr=k+3,row=ps.getRow(rr);row.height=RH;
     const pids=[...new Set(g.list.flatMap(i=>i.photos))].filter(p=>hasP(p));
     row.getCell(1).value=k+1;
-    row.getCell(2).value=`${g.dept}\n${g.room}\n\n${g.name} (${g.list.length}대)\n${idRuns(g.list.map(i=>i.id))}\n${g.g2bName||g.spec}\n취득 ${g.acq}\n불용사유: ${g.reason||'-'}`+(()=>{const pl=[...new Set(g.list.map(i=>i.place).filter(Boolean))];return pl.length?`\n실물 위치: ${pl.join(', ')}`:''})()+(pids.length>2?`\n(사진 ${pids.length}장 중 2장 표시)`:'')+(g.list.length>1&&pids.length===1?`\n※ ${g.list.length}대 대표 사진`:'');
+    row.getCell(2).value=`${g.dept}\n${g.room}\n\n${g.name} (${g.list.length}대)\n${idRuns(g.list.map(i=>i.id))}\n${g.g2bName||g.spec}\n취득 ${g.acq} · 내용연수 ${lifeOf(g)}년\n만료일 ${endOf(g)} (${overTxt(g)})\n불용사유: ${g.reason||'-'}`+(()=>{const pl=[...new Set(g.list.map(i=>i.place).filter(Boolean))];return pl.length?`\n실물 위치: ${pl.join(', ')}`:''})()+(pids.length>2?`\n(사진 ${pids.length}장 중 2장 표시)`:'')+(g.list.length>1&&pids.length===1?`\n※ ${g.list.length}대 대표 사진`:'');
     for(let j=1;j<=4;j++){const c=row.getCell(j);c.border=B;c.font={size:9};c.alignment={vertical:'middle',horizontal:j===2?'left':'center',wrapText:true}}
     row.getCell(1).value={formula:`HYPERLINK("#'불용결정조서'!O${rowOf[k]}",${k+1})`,result:k+1};row.getCell(1).font={bold:true,size:12,color:{argb:'FF1F4FD1'},underline:true};
     if(!pids.length){miss++;row.getCell(3).value='사진 없음';row.getCell(3).font={size:10,color:{argb:'FFC8321E'}}}
