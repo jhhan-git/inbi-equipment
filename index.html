@@ -708,7 +708,7 @@ function buildDoc(doc){
       <tr><th>물품고유번호</th><td colspan="3">${esc(idRuns(g.list.map(i=>i.id)))}${g.qty>1?` (${g.qty}대)`:''}</td><th>취득일</th><td>${esc(g.acq)} · ${won(g.amt)}원</td></tr>
       <tr><th>내용연수</th><td colspan="3">${lifeOf(g)}년 · 만료일 ${esc(endOf(g))}</td><th>경과</th><td><b>${esc(overTxt(g))}</b></td></tr>
       <tr><th>불용사유</th><td colspan="5">${esc(reasonOf(g)||'-')}${g.memo?' · '+esc(g.memo):''}</td></tr></table>
-      <div class="imgs">${ph.length?ph.map(p=>`<div><img src="${photos.get(p)||''}"></div>`).join(''):'<div><span class="none">사진 없음</span></div>'}</div></div>`});
+      <div class="imgs">${ph.length?ph.map(p=>`<div><img src="${photos.get(p)||''}"></div>`).join(''):'<div><span class="none">실물 없음</span></div>'}</div></div>`});
     return {n:L.length,size:'A4 portrait',html:`<div class="doc page">${docHead('photo')}${blocks.join('')}</div>`}}
   if(doc==='sum'){const depts=groupBy(L,i=>i.dept);const ex=new Map(groupBy(items,i=>i.dept+'\u0000'+i.room).map(([k,l])=>[k,l]));
     const rows=depts.map(([d,l])=>{const rs=groupBy(l,i=>i.room);return rs.map(([r,ll],j)=>{const all=ex.get(d+'\u0000'+r)||[];const by=groupBy(ll,i=>reasonOf(i)||'(미입력)').map(([k,x])=>`${esc(k)} ${x.length}`).join(', ');
@@ -774,7 +774,7 @@ async function exportJoseo(){
   G.forEach((g,k)=>{const q=g.list.length;g.list.forEach(i=>noOf.set(i.id,k+1));rowOf[k]=r;
     const row=ws.getRow(r);
     row.values=[g.g2b,idRuns(g.list.map(i=>i.id)),clsOf(g),g.g2bName||g.spec,ymd(g.acq),lifeOf(g),q,g.price,{formula:`G${r}*H${r}`,result:g.price*q},g.opDept||g.dept,instOf(g),reasonOf(g),'',
-      hasPh(g)?{formula:`HYPERLINK("#'사진'!B${k+3}","사진 보기")`,result:'사진 보기'}:'없음',mg[g.dept]||'',
+      hasPh(g)?{formula:`HYPERLINK("#'사진'!B${k+3}","사진 보기")`,result:'사진 보기'}:'실물 없음',mg[g.dept]||'',
       [...[...new Set(g.list.filter(subOf).map(subNote))],...new Set(g.list.map(i=>i.memo).filter(Boolean)),...(g.list.some(i=>i.quote)?['수리비 견적서 첨부(수리한계 탭)']:[])].join(' / ')];
     row.eachCell({includeEmpty:true},(c,j)=>{c.border=B;c.font={size:9};c.alignment={vertical:'middle',wrapText:true,horizontal:[2,5,6,7,13,14,15].includes(j)?'center':[8,9].includes(j)?'right':'left'}});
     row.getCell(5).numFmt='yyyy-mm-dd';row.getCell(8).numFmt='#,##0';row.getCell(9).numFmt='#,##0';
@@ -797,7 +797,7 @@ async function exportJoseo(){
     row.getCell(2).value=`${g.dept}\n${g.room}\n\n${g.name} (${g.list.length}대)\n${idRuns(g.list.map(i=>i.id))}\n${g.g2bName||g.spec}\n취득 ${g.acq} · 내용연수 ${lifeOf(g)}년\n만료일 ${endOf(g)} (${overTxt(g)})\n불용사유: ${reasonOf(g)||'-'}`+(()=>{const pl=[...new Set(g.list.map(i=>i.place).filter(Boolean))];return pl.length?`\n실물 위치: ${pl.join(', ')}`:''})()+(pids.length>NC-2?`\n(사진 ${pids.length}장 중 ${NC-2}장 표시)`:'')+(g.list.length>1&&pids.length===1?`\n※ ${g.list.length}대 대표 사진`:'');
     for(let j=1;j<=NC;j++){const c=row.getCell(j);c.border=B;c.font={size:9};c.alignment={vertical:'middle',horizontal:j===2?'left':'center',wrapText:true}}
     row.getCell(1).value={formula:`HYPERLINK("#'불용결정조서'!A${rowOf[k]}",${k+1})`,result:k+1};row.getCell(1).font={bold:true,size:12,color:{argb:'FF1F4FD1'},underline:true};
-    if(!pids.length){miss++;row.getCell(3).value='사진 없음';row.getCell(3).font={size:10,color:{argb:'FFC8321E'}}}
+    if(!pids.length){miss++;row.getCell(3).value='실물 없음';row.getCell(3).font={size:10,color:{argb:'FFC8321E'}}}
     for(let n=0;n<Math.min(NC-2,pids.length);n++){const src=photos.get(pids[n]);let id=cache.get(pids[n]);
       if(id==null){id=wb.addImage({base64:src.split(',')[1],extension:'jpeg'});cache.set(pids[n],id)}
       const[w0,h0]=await imgSize(src);const cw=colPx(PW[2+n]),pad=6,sc=Math.min((cw-2*pad)/w0,(rowPx-2*pad)/h0),w=Math.round(w0*sc),h=Math.round(h0*sc);
