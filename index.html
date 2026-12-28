@@ -786,22 +786,23 @@ async function exportJoseo(){
   ws.pageSetup.printArea=`A1:P${r}`;
   /* --- 2. 사진 --- */
   const ps=wb.addWorksheet('사진',{views:[{state:'frozen',ySplit:2}],pageSetup:{paperSize:9,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,margins:{left:.3,right:.3,top:.5,bottom:.5,header:.3,footer:.3},printTitlesRow:'2:2'}});
-  const PW=[6,30,40,40];ps.columns=PW.map(w=>({width:w}));
-  ps.mergeCells('A1:D1');const pt=ps.getCell('A1');pt.value='불 용 물 품 사 진';pt.font={bold:true,size:16};pt.alignment={horizontal:'center',vertical:'middle'};ps.getRow(1).height=30;
-  const ph=ps.getRow(2);ph.values=['연번','물품 정보 (연번을 누르면 조서로 이동)','사진 1','사진 2'];ph.height=20;head(ph);
+  const two=G.some(g=>new Set(g.list.flatMap(i=>i.photos).filter(p=>hasP(p))).size>=2),NC=two?4:3,LC=two?'D':'C';
+  const PW=two?[6,30,40,40]:[6,34,60];ps.columns=PW.map(w=>({width:w}));
+  ps.mergeCells(`A1:${LC}1`);const pt=ps.getCell('A1');pt.value='불 용 물 품 사 진';pt.font={bold:true,size:16};pt.alignment={horizontal:'center',vertical:'middle'};ps.getRow(1).height=30;
+  const ph=ps.getRow(2);ph.values=two?['연번','물품 정보 (연번을 누르면 조서로 이동)','사진 1','사진 2']:['연번','물품 정보 (연번을 누르면 조서로 이동)','사진'];ph.height=20;head(ph);
   const RH=165,rowPx=RH*96/72,colPx=w=>Math.floor(w*7+5);const cache=new Map();let miss=0;
   for(let k=0;k<G.length;k++){const g=G[k],rr=k+3,row=ps.getRow(rr);row.height=RH;
     const pids=[...new Set(g.list.flatMap(i=>i.photos))].filter(p=>hasP(p));
     row.getCell(1).value=k+1;
-    row.getCell(2).value=`${g.dept}\n${g.room}\n\n${g.name} (${g.list.length}대)\n${idRuns(g.list.map(i=>i.id))}\n${g.g2bName||g.spec}\n취득 ${g.acq} · 내용연수 ${lifeOf(g)}년\n만료일 ${endOf(g)} (${overTxt(g)})\n불용사유: ${reasonOf(g)||'-'}`+(()=>{const pl=[...new Set(g.list.map(i=>i.place).filter(Boolean))];return pl.length?`\n실물 위치: ${pl.join(', ')}`:''})()+(pids.length>2?`\n(사진 ${pids.length}장 중 2장 표시)`:'')+(g.list.length>1&&pids.length===1?`\n※ ${g.list.length}대 대표 사진`:'');
-    for(let j=1;j<=4;j++){const c=row.getCell(j);c.border=B;c.font={size:9};c.alignment={vertical:'middle',horizontal:j===2?'left':'center',wrapText:true}}
+    row.getCell(2).value=`${g.dept}\n${g.room}\n\n${g.name} (${g.list.length}대)\n${idRuns(g.list.map(i=>i.id))}\n${g.g2bName||g.spec}\n취득 ${g.acq} · 내용연수 ${lifeOf(g)}년\n만료일 ${endOf(g)} (${overTxt(g)})\n불용사유: ${reasonOf(g)||'-'}`+(()=>{const pl=[...new Set(g.list.map(i=>i.place).filter(Boolean))];return pl.length?`\n실물 위치: ${pl.join(', ')}`:''})()+(pids.length>NC-2?`\n(사진 ${pids.length}장 중 ${NC-2}장 표시)`:'')+(g.list.length>1&&pids.length===1?`\n※ ${g.list.length}대 대표 사진`:'');
+    for(let j=1;j<=NC;j++){const c=row.getCell(j);c.border=B;c.font={size:9};c.alignment={vertical:'middle',horizontal:j===2?'left':'center',wrapText:true}}
     row.getCell(1).value={formula:`HYPERLINK("#'불용결정조서'!A${rowOf[k]}",${k+1})`,result:k+1};row.getCell(1).font={bold:true,size:12,color:{argb:'FF1F4FD1'},underline:true};
     if(!pids.length){miss++;row.getCell(3).value='사진 없음';row.getCell(3).font={size:10,color:{argb:'FFC8321E'}}}
-    for(let n=0;n<Math.min(2,pids.length);n++){const src=photos.get(pids[n]);let id=cache.get(pids[n]);
+    for(let n=0;n<Math.min(NC-2,pids.length);n++){const src=photos.get(pids[n]);let id=cache.get(pids[n]);
       if(id==null){id=wb.addImage({base64:src.split(',')[1],extension:'jpeg'});cache.set(pids[n],id)}
       const[w0,h0]=await imgSize(src);const cw=colPx(PW[2+n]),pad=6,sc=Math.min((cw-2*pad)/w0,(rowPx-2*pad)/h0),w=Math.round(w0*sc),h=Math.round(h0*sc);
       ps.addImage(id,{tl:{col:2+n+(cw-w)/2/cw,row:rr-1+(rowPx-h)/2/rowPx},ext:{width:w,height:h},editAs:'oneCell'})}}
-  ps.pageSetup.printArea=`A1:D${G.length+2}`;
+  ps.pageSetup.printArea=`A1:${LC}${G.length+2}`;
   /* --- 3. 경제적 수리한계 --- */
   const Q=L.filter(i=>i.quote>0);
   if(Q.length){const qs=wb.addWorksheet('경제적수리한계',{pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true}});
