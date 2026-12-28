@@ -762,28 +762,28 @@ async function exportJoseo(){
   const head=(row)=>row.eachCell(c=>{c.font={bold:true,size:10};c.fill=HEADFILL;c.border=B;c.alignment={horizontal:'center',vertical:'middle',wrapText:true}});
   /* --- 1. 불용결정조서 --- */
   const ws=wb.addWorksheet('불용결정조서',{views:[{state:'frozen',ySplit:3}],pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,margins:{left:.3,right:.3,top:.5,bottom:.5,header:.3,footer:.3},printTitlesRow:'3:3'}});
-  const C=[['물품목록번호\n(G2B목록번호)',18],['물품고유번호',16],['물품분류명',14],['G2B목록명',38],['취득일',11],['내용\n연수',6],['수량',6],['물품단가',11],['취득가액',13],['운용부서',16],['설치장소',18],['불용사유',18],['처분\n의견',7],['연번',5],['사진',9],['담당자',9],['비고',24]];
+  const C=[['물품목록번호\n(G2B목록번호)',18],['물품고유번호',16],['물품분류명',14],['G2B목록명',38],['취득일',11],['내용\n연수',6],['수량',6],['물품단가',11],['취득가액',13],['운용부서',16],['설치장소',18],['불용사유',18],['처분\n의견',7],['사진',9],['담당자',9],['비고',24]];
   ws.columns=C.map(([h,w])=>({width:w}));
-  ws.mergeCells('A1:Q1');const t=ws.getCell('A1');t.value='불 용 결 정 조 서';t.font={bold:true,size:18};t.alignment={horizontal:'center',vertical:'middle'};ws.getRow(1).height=36;
+  ws.mergeCells('A1:P1');const t=ws.getCell('A1');t.value='불 용 결 정 조 서';t.font={bold:true,size:18};t.alignment={horizontal:'center',vertical:'middle'};ws.getRow(1).height=36;
   ws.mergeCells('A2:D2');ws.getCell('A2').value=[settings.school,dsel||'전체 학과'].filter(Boolean).join(' · ');ws.getCell('A2').font={size:10};
   ws.mergeCells('M2:N2');ws.getCell('M2').value='작성일';ws.getCell('M2').alignment={horizontal:'right'};ws.getCell('M2').font={bold:true,size:10};
-  ws.mergeCells('O2:Q2');const rd=ws.getCell('O2');rd.value=ymd(today());rd.numFmt='yyyy-mm-dd';rd.font={bold:true,size:10};rd.alignment={horizontal:'center'};
+  ws.mergeCells('O2:P2');const rd=ws.getCell('O2');rd.value=ymd(today());rd.numFmt='yyyy-mm-dd';rd.font={bold:true,size:10};rd.alignment={horizontal:'center'};
   const hr=ws.getRow(3);C.forEach(([h],j)=>hr.getCell(j+1).value=h);hr.height=32;head(hr);
   const noOf=new Map(),rowOf=[];let r=4;const LINK={color:{argb:'FF1F4FD1'},underline:true,size:9,bold:true};
   const hasPh=g=>g.list.some(i=>i.photos.some(p=>hasP(p)));
   G.forEach((g,k)=>{const q=g.list.length;g.list.forEach(i=>noOf.set(i.id,k+1));rowOf[k]=r;
     const row=ws.getRow(r);
     row.values=[g.g2b,idRuns(g.list.map(i=>i.id)),clsOf(g),g.g2bName||g.spec,ymd(g.acq),lifeOf(g),q,g.price,{formula:`G${r}*H${r}`,result:g.price*q},g.opDept||g.dept,instOf(g),reasonOf(g),'',
-      k+1,hasPh(g)?{formula:`HYPERLINK("#'사진'!B${k+3}","사진 보기")`,result:'사진 보기'}:'없음',mg[g.dept]||'',
+      hasPh(g)?{formula:`HYPERLINK("#'사진'!B${k+3}","사진 보기")`,result:'사진 보기'}:'없음',mg[g.dept]||'',
       [...[...new Set(g.list.filter(subOf).map(subNote))],...new Set(g.list.map(i=>i.memo).filter(Boolean)),...(g.list.some(i=>i.quote)?['수리비 견적서 첨부(수리한계 탭)']:[])].join(' / ')];
-    row.eachCell({includeEmpty:true},(c,j)=>{c.border=B;c.font={size:9};c.alignment={vertical:'middle',wrapText:true,horizontal:[2,5,6,7,13,14,15,16].includes(j)?'center':[8,9].includes(j)?'right':'left'}});
+    row.eachCell({includeEmpty:true},(c,j)=>{c.border=B;c.font={size:9};c.alignment={vertical:'middle',wrapText:true,horizontal:[2,5,6,7,13,14,15].includes(j)?'center':[8,9].includes(j)?'right':'left'}});
     row.getCell(5).numFmt='yyyy-mm-dd';row.getCell(8).numFmt='#,##0';row.getCell(9).numFmt='#,##0';
-    if(g.list.some(subOf)){const SF={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF2CC'}};row.getCell(8).fill=SF;row.getCell(9).fill=SF;row.getCell(17).font={size:9,color:{argb:'FFB45309'},bold:true}}
-    if(hasPh(g))row.getCell(15).font=LINK;else row.getCell(15).font={size:9,color:{argb:'FFC8321E'}};
-    const lines=Math.max(1,Math.ceil(String(row.getCell(2).value).length/15),Math.ceil(String(row.getCell(4).value).length/36),Math.ceil(String(row.getCell(11).value).length/16),Math.ceil(String(row.getCell(17).value||'').length/22));row.height=Math.max(30,lines*13+6);r++});
+    if(g.list.some(subOf)){const SF={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF2CC'}};row.getCell(8).fill=SF;row.getCell(9).fill=SF;row.getCell(16).font={size:9,color:{argb:'FFB45309'},bold:true}}
+    if(hasPh(g))row.getCell(14).font=LINK;else row.getCell(14).font={size:9,color:{argb:'FFC8321E'}};
+    const lines=Math.max(1,Math.ceil(String(row.getCell(2).value).length/15),Math.ceil(String(row.getCell(4).value).length/36),Math.ceil(String(row.getCell(11).value).length/16),Math.ceil(String(row.getCell(16).value||'').length/22));row.height=Math.max(30,lines*13+6);r++});
   const sr=ws.getRow(r);ws.mergeCells(`A${r}:F${r}`);sr.getCell(1).value='합 계';sr.getCell(7).value={formula:`SUM(G4:G${r-1})`,result:L.length};sr.getCell(9).value={formula:`SUM(I4:I${r-1})`,result:L.reduce((s,i)=>s+i.price,0)};
-  for(let j=1;j<=17;j++){const c=sr.getCell(j);c.border=B;c.font={bold:true,size:10};c.fill=HEADFILL;c.alignment={horizontal:j===9?'right':'center',vertical:'middle'}}sr.getCell(9).numFmt='#,##0';sr.height=24;
-  ws.pageSetup.printArea=`A1:Q${r}`;
+  for(let j=1;j<=16;j++){const c=sr.getCell(j);c.border=B;c.font={bold:true,size:10};c.fill=HEADFILL;c.alignment={horizontal:j===9?'right':'center',vertical:'middle'}}sr.getCell(9).numFmt='#,##0';sr.height=24;
+  ws.pageSetup.printArea=`A1:P${r}`;
   /* --- 2. 사진 --- */
   const ps=wb.addWorksheet('사진',{views:[{state:'frozen',ySplit:2}],pageSetup:{paperSize:9,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,margins:{left:.3,right:.3,top:.5,bottom:.5,header:.3,footer:.3},printTitlesRow:'2:2'}});
   const PW=[6,30,40,40];ps.columns=PW.map(w=>({width:w}));
@@ -795,7 +795,7 @@ async function exportJoseo(){
     row.getCell(1).value=k+1;
     row.getCell(2).value=`${g.dept}\n${g.room}\n\n${g.name} (${g.list.length}대)\n${idRuns(g.list.map(i=>i.id))}\n${g.g2bName||g.spec}\n취득 ${g.acq} · 내용연수 ${lifeOf(g)}년\n만료일 ${endOf(g)} (${overTxt(g)})\n불용사유: ${reasonOf(g)||'-'}`+(()=>{const pl=[...new Set(g.list.map(i=>i.place).filter(Boolean))];return pl.length?`\n실물 위치: ${pl.join(', ')}`:''})()+(pids.length>2?`\n(사진 ${pids.length}장 중 2장 표시)`:'')+(g.list.length>1&&pids.length===1?`\n※ ${g.list.length}대 대표 사진`:'');
     for(let j=1;j<=4;j++){const c=row.getCell(j);c.border=B;c.font={size:9};c.alignment={vertical:'middle',horizontal:j===2?'left':'center',wrapText:true}}
-    row.getCell(1).value={formula:`HYPERLINK("#'불용결정조서'!N${rowOf[k]}",${k+1})`,result:k+1};row.getCell(1).font={bold:true,size:12,color:{argb:'FF1F4FD1'},underline:true};
+    row.getCell(1).value={formula:`HYPERLINK("#'불용결정조서'!A${rowOf[k]}",${k+1})`,result:k+1};row.getCell(1).font={bold:true,size:12,color:{argb:'FF1F4FD1'},underline:true};
     if(!pids.length){miss++;row.getCell(3).value='사진 없음';row.getCell(3).font={size:10,color:{argb:'FFC8321E'}}}
     for(let n=0;n<Math.min(2,pids.length);n++){const src=photos.get(pids[n]);let id=cache.get(pids[n]);
       if(id==null){id=wb.addImage({base64:src.split(',')[1],extension:'jpeg'});cache.set(pids[n],id)}
