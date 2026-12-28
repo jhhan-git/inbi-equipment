@@ -279,7 +279,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 <script>
 {
 /* ================= 상수 ================= */
-const REASONS=['내용연수 경과 및 노후화','고장(수리 불가)','수리비 과다(경제성 없음)','성능 저하(교육용 부적합)','교육과정 변경으로 사용 불필요','부품 단종으로 유지보수 불가','기타'];
+const REASONS=['내용연수 만료 및 노후화','고장(수리 불가)','수리비 과다(경제성 없음)','성능 저하(교육용 부적합)','교육과정 변경으로 사용 불필요','부품 단종으로 유지보수 불가','기타'];
 const COLS={group:'교과군',room:'학교실험실습실명',dept:'기준학과',pnum:'품번',name:'기자재명',spec:'규격',mgmt:'기자재관리번호',id:'물품고유번호',acq:'취득일',price:'취득금액',life:'내용연수',life2:'내용연수(변경)',sub:'부기자재여부',reg:'정리일',g2b:'G2B목록번호',g2bName:'G2B목록명'};
 const KEEP=['chk','cond','op','reason','memo','photos','upd','disp','quote','place'],DISPS=['매각','폐기','양여'];
 const MAXPH=4,PAGE=200,REF_DEFAULT='2026-12-01';
@@ -312,7 +312,8 @@ function askCode(){return new Promise(res=>{const box=document.createElement('di
   const go=async e=>{e&&e.preventDefault();code=box.querySelector('#cdI').value.trim();box.querySelector('#cdM').textContent='확인 중…';
     try{if(await rpc('equip_check')){try{localStorage.setItem('bulyong_code',code)}catch(e){}box.close();box.remove();res()}else box.querySelector('#cdM').textContent='코드가 맞지 않습니다.'}catch(err){box.querySelector('#cdM').textContent='연결 실패: '+err.message}};
   box.querySelector('#cdB').onclick=go;box.querySelector('#cdF').onsubmit=go;})}
-function fromServer(x){const b=x.base||{};return {...b,id:x.id,chk:'',cond:'',op:'',reason:'',memo:'',photos:[],disp:'',quote:0,place:'',...(x.rec||{}),upd:x.upd||0,room0:b.room,dept0:b.dept}}
+function reasonOf(i){return isExp(i)?REASONS[0]:(i.reason==='내용연수 경과 및 노후화'?REASONS[0]:(i.reason||''))}
+function fromServer(x){const b=x.base||{};const o={...b,id:x.id,chk:'',cond:'',op:'',reason:'',memo:'',photos:[],disp:'',quote:0,place:'',...(x.rec||{}),upd:x.upd||0,room0:b.room,dept0:b.dept};if(o.reason==='내용연수 경과 및 노후화')o.reason=REASONS[0];return o}
 async function loadOnline(){
   try{Object.assign(settings,JSON.parse(localStorage.getItem('bulyong_settings')||'{}'));code=localStorage.getItem('bulyong_code')||''}catch(e){}
   let okc=false;if(code){try{okc=await rpc('equip_check')}catch(e){}}
@@ -499,7 +500,7 @@ function filtered(){
 function lifeTag(i){const e=isExp(i);return `<span class="tag ${e?'exp':isSoon(i)?'warn':''}">${e?'경과':isSoon(i)?'임박':'미경과'}</span><div class="sub">${lifeOf(i)}년 · ${used(i).toFixed(1)}년 사용</div>`}
 const chkTag=i=>i.chk?`<span class="tag ${i.chk==='확인'?'ok':'exp'}">${i.chk==='확인'?'실물 있음':'실물 없음'}</span>${i.chk==='확인'&&i.place?`<div class="sub">${esc(i.place)}</div>`:''}`:'<span class="sub">-</span>';
 const condTag=i=>i.cond?`<span class="tag ${i.cond==='고장'||i.cond==='불량'?'warn':''}">${esc(i.cond)}</span>`:'<span class="sub">-</span>';
-const opTag=i=>i.op==='불용'?`<span class="tag pri">신청</span>${i.reason?`<div class="sub">${esc(i.reason)}</div>`:''}`:'<span class="sub">-</span>';
+const opTag=i=>i.op==='불용'?`<span class="tag pri">신청</span>${reasonOf(i)?`<div class="sub">${esc(reasonOf(i))}</div>`:''}`:'<span class="sub">-</span>';
 function renderList(){
   if(!items.length){$('#tab-list').querySelector('.card').style.display='none';if(!$('#listEmpty'))$('#tab-list').insertAdjacentHTML('afterbegin',`<div id="listEmpty">${emptyHTML}</div>`);return}
   $('#listEmpty')?.remove();$('#tab-list').querySelector('.card').style.display='';
@@ -686,7 +687,7 @@ function outItems(){const d=$('#oDept').value,s=$('#oScope').value;
   return items.filter(i=>(!d||i.dept===d)&&(s==='bul'?isBul(i):s==='exp'?isExp(i):isExp(i)&&i.op!=='계속사용'))
     .sort(cmpItem)}
 function lots(list){if(!$('#oGroup').checked)return list.map(i=>({...i,qty:1,amt:i.price,list:[i]}));
-  const m=new Map();for(const i of list){const k=[i.dept,i.room,i.name,i.spec,i.acq,i.price,i.reason,i.cond].join('|');if(!m.has(k))m.set(k,{...i,list:[]});m.get(k).list.push(i)}
+  const m=new Map();for(const i of list){const k=[i.dept,i.room,i.name,i.spec,i.acq,i.price,reasonOf(i),i.cond].join('|');if(!m.has(k))m.set(k,{...i,list:[]});m.get(k).list.push(i)}
   return [...m.values()].map(g=>({...g,qty:g.list.length,amt:g.list.reduce((s,x)=>s+x.price,0),photos:(g.list.find(x=>x.photos.length)||g).photos,memo:[...new Set(g.list.map(x=>x.memo).filter(Boolean))].join(', ')}))}
 function rangeTxt(list,k){const v=list.map(x=>x[k]).sort();if(v.length===1)return v[0];
   const nums=v.map(Number);if(nums.every(Number.isFinite)&&nums.every((n,j)=>!j||n===nums[j-1]+1))return `${v[0]} ~ ${v[v.length-1]}`;
@@ -698,7 +699,7 @@ function buildDoc(doc){
   const L=outItems();if(!L.length)return {html:`<div class="doc"><p style="text-align:center;padding:30mm 0">출력할 항목이 없습니다. 불용 대상 선택 탭에서 물품을 골라 사진을 넣거나 대상을 바꿔 보세요.</p></div>`,n:0};
   const G=lots(L);
   if(doc==='list'){let no=0;const body=groupBy(G,g=>g.dept+'\u0000'+g.room).map(([k,gs])=>{const[d,r]=k.split('\u0000');const q=gs.reduce((s,g)=>s+g.qty,0),a=gs.reduce((s,g)=>s+g.amt,0);
-      return gs.map(g=>`<tr><td class="c">${++no}</td><td>${esc(g.room)}</td><td>${esc(g.name)}</td><td>${esc(g.spec)}</td><td class="c">${esc(idRuns(g.list.map(i=>i.id)))}</td><td class="c">${esc(g.acq)}</td><td class="c">${lifeOf(g)}년</td><td class="c">${used(g).toFixed(1)}년</td><td class="n">${g.qty}</td><td class="n">${won(g.price)}</td><td class="n">${won(g.amt)}</td><td>${esc(g.reason||'')}${g.memo?`<br><span style="font-size:7.5pt">${esc(g.memo)}</span>`:''}</td></tr>`).join('')
+      return gs.map(g=>`<tr><td class="c">${++no}</td><td>${esc(g.room)}</td><td>${esc(g.name)}</td><td>${esc(g.spec)}</td><td class="c">${esc(idRuns(g.list.map(i=>i.id)))}</td><td class="c">${esc(g.acq)}</td><td class="c">${lifeOf(g)}년</td><td class="c">${used(g).toFixed(1)}년</td><td class="n">${g.qty}</td><td class="n">${won(g.price)}</td><td class="n">${won(g.amt)}</td><td>${esc(reasonOf(g))}${g.memo?`<br><span style="font-size:7.5pt">${esc(g.memo)}</span>`:''}</td></tr>`).join('')
       +`<tr class="sum"><td colspan="8" class="c">${esc($('#oDept').value?r:d+' '+r)} 소계</td><td class="n">${q}</td><td></td><td class="n">${won(a)}</td><td></td></tr>`}).join('');
     const tq=L.length,ta=L.reduce((s,i)=>s+i.price,0);
     return {n:L.length,size:'A4 landscape',html:`<div class="doc page">${docHead('list')}<table><thead><tr><th style="width:8mm">연번</th><th>실습실</th><th>품명</th><th>규격</th><th>물품고유번호</th><th>취득일</th><th>내용<br>연수</th><th>사용<br>연수</th><th>수량</th><th>단가(원)</th><th>금액(원)</th><th style="width:60mm">불용사유 · 비고</th></tr></thead><tbody>${body}<tr class="sum"><td colspan="8" class="c">합 계</td><td class="n">${tq}</td><td></td><td class="n">${won(ta)}</td><td></td></tr></tbody></table>${signBox()}</div>`}}
@@ -706,14 +707,14 @@ function buildDoc(doc){
       return `<div class="blk"><table><tr><th style="width:12mm">연번</th><td class="c" style="width:12mm">${++no}</td><th style="width:20mm">품명</th><td>${esc(g.name)} <span style="font-size:8pt">(${esc(g.spec)})</span></td><th style="width:18mm">실습실</th><td>${esc(g.room)}${g.loc?` <span style="font-size:7.5pt">(${esc(g.loc)})</span>`:''}</td></tr>
       <tr><th>물품고유번호</th><td colspan="3">${esc(idRuns(g.list.map(i=>i.id)))}${g.qty>1?` (${g.qty}대)`:''}</td><th>취득일</th><td>${esc(g.acq)} · ${won(g.amt)}원</td></tr>
       <tr><th>내용연수</th><td colspan="3">${lifeOf(g)}년 · 만료일 ${esc(endOf(g))}</td><th>경과</th><td><b>${esc(overTxt(g))}</b></td></tr>
-      <tr><th>불용사유</th><td colspan="5">${esc(g.reason||'-')}${g.memo?' · '+esc(g.memo):''}</td></tr></table>
+      <tr><th>불용사유</th><td colspan="5">${esc(reasonOf(g)||'-')}${g.memo?' · '+esc(g.memo):''}</td></tr></table>
       <div class="imgs">${ph.length?ph.map(p=>`<div><img src="${photos.get(p)||''}"></div>`).join(''):'<div><span class="none">사진 없음</span></div>'}</div></div>`});
     return {n:L.length,size:'A4 portrait',html:`<div class="doc page">${docHead('photo')}${blocks.join('')}</div>`}}
   if(doc==='sum'){const depts=groupBy(L,i=>i.dept);const ex=new Map(groupBy(items,i=>i.dept+'\u0000'+i.room).map(([k,l])=>[k,l]));
-    const rows=depts.map(([d,l])=>{const rs=groupBy(l,i=>i.room);return rs.map(([r,ll],j)=>{const all=ex.get(d+'\u0000'+r)||[];const by=groupBy(ll,i=>i.reason||'(미입력)').map(([k,x])=>`${esc(k)} ${x.length}`).join(', ');
+    const rows=depts.map(([d,l])=>{const rs=groupBy(l,i=>i.room);return rs.map(([r,ll],j)=>{const all=ex.get(d+'\u0000'+r)||[];const by=groupBy(ll,i=>reasonOf(i)||'(미입력)').map(([k,x])=>`${esc(k)} ${x.length}`).join(', ');
       return `<tr>${j?'':`<td rowspan="${rs.length+1}">${esc(d)}</td>`}<td>${esc(r)}</td><td class="n">${all.length}</td><td class="n">${won(all.reduce((s,i)=>s+i.price,0))}</td><td class="n">${ll.length}</td><td class="n">${won(ll.reduce((s,i)=>s+i.price,0))}</td><td style="font-size:7.5pt">${by}</td></tr>`}).join('')
       +`<tr class="sum"><td>소계</td><td class="n">${items.filter(i=>i.dept===d).length}</td><td class="n">${won(items.filter(i=>i.dept===d).reduce((s,i)=>s+i.price,0))}</td><td class="n">${l.length}</td><td class="n">${won(l.reduce((s,i)=>s+i.price,0))}</td><td></td></tr>`}).join('');
-    const rsn=groupBy(L,i=>i.reason||'(미입력)').map(([k,x])=>`<tr><td>${esc(k)}</td><td class="n">${x.length}</td><td class="n">${won(x.reduce((s,i)=>s+i.price,0))}</td></tr>`).join('');
+    const rsn=groupBy(L,i=>reasonOf(i)||'(미입력)').map(([k,x])=>`<tr><td>${esc(k)}</td><td class="n">${x.length}</td><td class="n">${won(x.reduce((s,i)=>s+i.price,0))}</td></tr>`).join('');
     return {n:L.length,size:'A4 portrait',html:`<div class="doc page">${docHead('sum')}<table><thead><tr><th>학과</th><th>실습실</th><th>보유 수량</th><th>보유 금액(원)</th><th>대상 수량</th><th>대상 금액(원)</th><th>사유별</th></tr></thead><tbody>${rows}
       <tr class="sum"><td colspan="4" class="c">합 계</td><td class="n">${L.length}</td><td class="n">${won(L.reduce((s,i)=>s+i.price,0))}</td><td></td></tr></tbody></table>
       <h3 style="font-size:11pt;margin:7mm 0 2mm">불용사유별 현황</h3><table style="width:60%"><thead><tr><th>불용사유</th><th>수량</th><th>금액(원)</th></tr></thead><tbody>${rsn}</tbody></table>${signBox()}</div>`}}
@@ -729,7 +730,7 @@ window.addEventListener('afterprint',()=>$('#print').innerHTML='');
 /* ================= 엑셀 내보내기 ================= */
 function exportXlsx(){if(typeof XLSX==='undefined')return toast('엑셀 모듈 없음');
   const L=outItems();if(!L.length)return toast('내보낼 항목이 없습니다.');
-  const rows=L.map((i,k)=>({연번:k+1,학과:i.dept,실습실:i.room,위치:i.loc||'','대장 기준학과':i.dept0||i.dept,물품분류명:clsOf(i),'운용부서(에듀파인)':i.opDept||'','설치장소(에듀파인)':i.inst||'','설치장소(조서 표기)':instOf(i),'부기자재 확인':subOf(i)?subNote(i):'','대장 실습실명':i.room0||i.room,교과군:i.group,품번:i.pnum,기자재명:i.name,규격:i.spec,기자재관리번호:i.mgmt,물품고유번호:i.id,취득일:i.acq,취득금액:i.price,'적용 내용연수':lifeOf(i),'내용연수 만료일':endOf(i),'사용연수':+used(i).toFixed(1),'연수 경과':isExp(i)?'경과':'미경과','실사 여부':i.chk==='확인'?'실물 있음':i.chk==='실물없음'?'실물 없음':'','실물 위치':i.place||'','불용 신청':i.op==='불용'?'신청':'',불용사유:i.reason,비고:i.memo,'수리비 견적':i.quote||'','경제적 수리한계':i.quote?repairLimit(i):'','사진 유무':i.photos.length?'있음':'없음',G2B목록번호:i.g2b,G2B목록명:i.g2bName}));
+  const rows=L.map((i,k)=>({연번:k+1,학과:i.dept,실습실:i.room,위치:i.loc||'','대장 기준학과':i.dept0||i.dept,물품분류명:clsOf(i),'운용부서(에듀파인)':i.opDept||'','설치장소(에듀파인)':i.inst||'','설치장소(조서 표기)':instOf(i),'부기자재 확인':subOf(i)?subNote(i):'','대장 실습실명':i.room0||i.room,교과군:i.group,품번:i.pnum,기자재명:i.name,규격:i.spec,기자재관리번호:i.mgmt,물품고유번호:i.id,취득일:i.acq,취득금액:i.price,'적용 내용연수':lifeOf(i),'내용연수 만료일':endOf(i),'사용연수':+used(i).toFixed(1),'연수 경과':isExp(i)?'경과':'미경과','실사 여부':i.chk==='확인'?'실물 있음':i.chk==='실물없음'?'실물 없음':'','실물 위치':i.place||'','불용 신청':i.op==='불용'?'신청':'',불용사유:reasonOf(i),비고:i.memo,'수리비 견적':i.quote||'','경제적 수리한계':i.quote?repairLimit(i):'','사진 유무':i.photos.length?'있음':'없음',G2B목록번호:i.g2b,G2B목록명:i.g2bName}));
   const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=Object.keys(rows[0]).map(k=>({wch:Math.min(40,Math.max(8,k.length*2+2))}));
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'불용대상');
   download(`불용대상_${$('#oDept').value||'전체'}_${settings.ref}.xlsx`,new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}
@@ -746,7 +747,7 @@ function subNote(i){return SUBTXT+(i.eduPrice!=null&&i.eduPrice!==i.price?` (에
 function instOf(i){return i.inst||i.instFb||i.room}
 function clsOf(i){return i.cls||String(i.g2bName||'').split(',')[0].trim()}
 function joseoGroups(list){if(!$('#oGroup').checked)return list.map(i=>({...i,list:[i]}));
-  const m=new Map();for(const i of list){const k=[i.dept,i.room,i.opDept,instOf(i),i.g2b,i.name,i.spec,i.g2bName,i.acq,i.price,lifeOf(i),i.reason].join('|');if(!m.has(k))m.set(k,{...i,list:[]});m.get(k).list.push(i)}
+  const m=new Map();for(const i of list){const k=[i.dept,i.room,i.opDept,instOf(i),i.g2b,i.name,i.spec,i.g2bName,i.acq,i.price,lifeOf(i),reasonOf(i)].join('|');if(!m.has(k))m.set(k,{...i,list:[]});m.get(k).list.push(i)}
   return [...m.values()]}
 function imgSize(src){return new Promise(r=>{const im=new Image();im.onload=()=>r([im.naturalWidth,im.naturalHeight]);im.onerror=()=>r([4,3]);im.src=src})}
 const ymd=s=>{const[y,m,d]=String(s).split('-').map(Number);return y?new Date(Date.UTC(y,m-1,d)):null};
@@ -761,7 +762,7 @@ async function exportJoseo(){
   const head=(row)=>row.eachCell(c=>{c.font={bold:true,size:10};c.fill=HEADFILL;c.border=B;c.alignment={horizontal:'center',vertical:'middle',wrapText:true}});
   /* --- 1. 불용결정조서 --- */
   const ws=wb.addWorksheet('불용결정조서',{views:[{state:'frozen',ySplit:3}],pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,margins:{left:.3,right:.3,top:.5,bottom:.5,header:.3,footer:.3},printTitlesRow:'3:3'}});
-  const C=[['물품목록번호\n(G2B목록번호)',18],['물품고유번호',16],['물품분류명',14],['G2B목록명',38],['취득일',11],['내용\n연수',6],['수량',6],['물품단가',11],['취득가액',13],['운용부서',16],['설치장소',18],['불용사유',18],['처분\n의견',7],['비고',22],['연번',5],['사진',9],['담당자',9]];
+  const C=[['물품목록번호\n(G2B목록번호)',18],['물품고유번호',16],['물품분류명',14],['G2B목록명',38],['취득일',11],['내용\n연수',6],['수량',6],['물품단가',11],['취득가액',13],['운용부서',16],['설치장소',18],['불용사유',18],['처분\n의견',7],['연번',5],['사진',9],['담당자',9],['비고',24]];
   ws.columns=C.map(([h,w])=>({width:w}));
   ws.mergeCells('A1:Q1');const t=ws.getCell('A1');t.value='불 용 결 정 조 서';t.font={bold:true,size:18};t.alignment={horizontal:'center',vertical:'middle'};ws.getRow(1).height=36;
   ws.mergeCells('A2:D2');ws.getCell('A2').value=[settings.school,dsel||'전체 학과'].filter(Boolean).join(' · ');ws.getCell('A2').font={size:10};
@@ -772,14 +773,14 @@ async function exportJoseo(){
   const hasPh=g=>g.list.some(i=>i.photos.some(p=>hasP(p)));
   G.forEach((g,k)=>{const q=g.list.length;g.list.forEach(i=>noOf.set(i.id,k+1));rowOf[k]=r;
     const row=ws.getRow(r);
-    row.values=[g.g2b,idRuns(g.list.map(i=>i.id)),clsOf(g),g.g2bName||g.spec,ymd(g.acq),lifeOf(g),q,g.price,{formula:`G${r}*H${r}`,result:g.price*q},g.opDept||g.dept,instOf(g),g.reason||'','',
-      [...[...new Set(g.list.filter(subOf).map(subNote))],...new Set(g.list.map(i=>i.memo).filter(Boolean)),...(g.list.some(i=>i.quote)?['수리비 견적서 첨부(수리한계 탭)']:[])].join(' / '),
-      k+1,hasPh(g)?{formula:`HYPERLINK("#'사진'!B${k+3}","사진 보기")`,result:'사진 보기'}:'없음',mg[g.dept]||''];
-    row.eachCell({includeEmpty:true},(c,j)=>{c.border=B;c.font={size:9};c.alignment={vertical:'middle',wrapText:true,horizontal:[2,5,6,7,13,15,16,17].includes(j)?'center':[8,9].includes(j)?'right':'left'}});
+    row.values=[g.g2b,idRuns(g.list.map(i=>i.id)),clsOf(g),g.g2bName||g.spec,ymd(g.acq),lifeOf(g),q,g.price,{formula:`G${r}*H${r}`,result:g.price*q},g.opDept||g.dept,instOf(g),reasonOf(g),'',
+      k+1,hasPh(g)?{formula:`HYPERLINK("#'사진'!B${k+3}","사진 보기")`,result:'사진 보기'}:'없음',mg[g.dept]||'',
+      [...[...new Set(g.list.filter(subOf).map(subNote))],...new Set(g.list.map(i=>i.memo).filter(Boolean)),...(g.list.some(i=>i.quote)?['수리비 견적서 첨부(수리한계 탭)']:[])].join(' / ')];
+    row.eachCell({includeEmpty:true},(c,j)=>{c.border=B;c.font={size:9};c.alignment={vertical:'middle',wrapText:true,horizontal:[2,5,6,7,13,14,15,16].includes(j)?'center':[8,9].includes(j)?'right':'left'}});
     row.getCell(5).numFmt='yyyy-mm-dd';row.getCell(8).numFmt='#,##0';row.getCell(9).numFmt='#,##0';
-    if(g.list.some(subOf)){const SF={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF2CC'}};row.getCell(8).fill=SF;row.getCell(9).fill=SF;row.getCell(14).font={size:9,color:{argb:'FFB45309'},bold:true}}
-    if(hasPh(g))row.getCell(16).font=LINK;else row.getCell(16).font={size:9,color:{argb:'FFC8321E'}};
-    const lines=Math.max(1,Math.ceil(String(row.getCell(2).value).length/15),Math.ceil(String(row.getCell(4).value).length/36),Math.ceil(String(row.getCell(11).value).length/16));row.height=Math.max(30,lines*13+6);r++});
+    if(g.list.some(subOf)){const SF={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF2CC'}};row.getCell(8).fill=SF;row.getCell(9).fill=SF;row.getCell(17).font={size:9,color:{argb:'FFB45309'},bold:true}}
+    if(hasPh(g))row.getCell(15).font=LINK;else row.getCell(15).font={size:9,color:{argb:'FFC8321E'}};
+    const lines=Math.max(1,Math.ceil(String(row.getCell(2).value).length/15),Math.ceil(String(row.getCell(4).value).length/36),Math.ceil(String(row.getCell(11).value).length/16),Math.ceil(String(row.getCell(17).value||'').length/22));row.height=Math.max(30,lines*13+6);r++});
   const sr=ws.getRow(r);ws.mergeCells(`A${r}:F${r}`);sr.getCell(1).value='합 계';sr.getCell(7).value={formula:`SUM(G4:G${r-1})`,result:L.length};sr.getCell(9).value={formula:`SUM(I4:I${r-1})`,result:L.reduce((s,i)=>s+i.price,0)};
   for(let j=1;j<=17;j++){const c=sr.getCell(j);c.border=B;c.font={bold:true,size:10};c.fill=HEADFILL;c.alignment={horizontal:j===9?'right':'center',vertical:'middle'}}sr.getCell(9).numFmt='#,##0';sr.height=24;
   ws.pageSetup.printArea=`A1:Q${r}`;
@@ -792,9 +793,9 @@ async function exportJoseo(){
   for(let k=0;k<G.length;k++){const g=G[k],rr=k+3,row=ps.getRow(rr);row.height=RH;
     const pids=[...new Set(g.list.flatMap(i=>i.photos))].filter(p=>hasP(p));
     row.getCell(1).value=k+1;
-    row.getCell(2).value=`${g.dept}\n${g.room}\n\n${g.name} (${g.list.length}대)\n${idRuns(g.list.map(i=>i.id))}\n${g.g2bName||g.spec}\n취득 ${g.acq} · 내용연수 ${lifeOf(g)}년\n만료일 ${endOf(g)} (${overTxt(g)})\n불용사유: ${g.reason||'-'}`+(()=>{const pl=[...new Set(g.list.map(i=>i.place).filter(Boolean))];return pl.length?`\n실물 위치: ${pl.join(', ')}`:''})()+(pids.length>2?`\n(사진 ${pids.length}장 중 2장 표시)`:'')+(g.list.length>1&&pids.length===1?`\n※ ${g.list.length}대 대표 사진`:'');
+    row.getCell(2).value=`${g.dept}\n${g.room}\n\n${g.name} (${g.list.length}대)\n${idRuns(g.list.map(i=>i.id))}\n${g.g2bName||g.spec}\n취득 ${g.acq} · 내용연수 ${lifeOf(g)}년\n만료일 ${endOf(g)} (${overTxt(g)})\n불용사유: ${reasonOf(g)||'-'}`+(()=>{const pl=[...new Set(g.list.map(i=>i.place).filter(Boolean))];return pl.length?`\n실물 위치: ${pl.join(', ')}`:''})()+(pids.length>2?`\n(사진 ${pids.length}장 중 2장 표시)`:'')+(g.list.length>1&&pids.length===1?`\n※ ${g.list.length}대 대표 사진`:'');
     for(let j=1;j<=4;j++){const c=row.getCell(j);c.border=B;c.font={size:9};c.alignment={vertical:'middle',horizontal:j===2?'left':'center',wrapText:true}}
-    row.getCell(1).value={formula:`HYPERLINK("#'불용결정조서'!O${rowOf[k]}",${k+1})`,result:k+1};row.getCell(1).font={bold:true,size:12,color:{argb:'FF1F4FD1'},underline:true};
+    row.getCell(1).value={formula:`HYPERLINK("#'불용결정조서'!N${rowOf[k]}",${k+1})`,result:k+1};row.getCell(1).font={bold:true,size:12,color:{argb:'FF1F4FD1'},underline:true};
     if(!pids.length){miss++;row.getCell(3).value='사진 없음';row.getCell(3).font={size:10,color:{argb:'FFC8321E'}}}
     for(let n=0;n<Math.min(2,pids.length);n++){const src=photos.get(pids[n]);let id=cache.get(pids[n]);
       if(id==null){id=wb.addImage({base64:src.split(',')[1],extension:'jpeg'});cache.set(pids[n],id)}
