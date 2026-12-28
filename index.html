@@ -762,7 +762,7 @@ async function exportJoseo(){
   const head=(row)=>row.eachCell(c=>{c.font={bold:true,size:10};c.fill=HEADFILL;c.border=B;c.alignment={horizontal:'center',vertical:'middle',wrapText:true}});
   /* --- 1. 불용결정조서 --- */
   const ws=wb.addWorksheet('불용결정조서',{views:[{state:'frozen',ySplit:3}],pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,margins:{left:.3,right:.3,top:.5,bottom:.5,header:.3,footer:.3},printTitlesRow:'3:3'}});
-  const C=[['물품목록번호\n(G2B목록번호)',18],['물품고유번호',16],['물품분류명',14],['G2B목록명',38],['취득일',11],['내용\n연수',6],['수량',6],['물품단가',11],['취득가액',13],['운용부서',16],['설치장소',18],['불용사유',18],['처분\n의견',7],['사진',9],['담당자',9],['비고',24]];
+  const C=[['물품목록번호\n(G2B목록번호)',18],['물품고유번호',16],['물품분류명',14],['규격\n(G2B목록명)',38],['취득일',11],['내용\n연수',6],['수량',6],['물품단가',11],['취득가액',13],['운용부서',16],['설치장소',18],['불용사유',18],['처분\n의견',7],['사진',9],['담당자',9],['비고',24]];
   ws.columns=C.map(([h,w])=>({width:w}));
   ws.mergeCells('A1:P1');const t=ws.getCell('A1');t.value='불 용 결 정 조 서';t.font={bold:true,size:18};t.alignment={horizontal:'center',vertical:'middle'};ws.getRow(1).height=36;
   ws.mergeCells('A2:D2');ws.getCell('A2').value=[settings.school,dsel||'전체 학과'].filter(Boolean).join(' · ');ws.getCell('A2').font={size:10};
