@@ -180,7 +180,7 @@ dialog::backdrop{background:#0b132b88}
         </select>
         <select id="fPh">
           <option value="">사진: 전체</option>
-          <option value="no">사진 없음</option>
+          <option value="no">실물 없음 (사진 없음)</option>
           <option value="yes">사진 있음</option>
         </select>
         <input type="search" id="fQ" placeholder="품명·관리번호·고유번호·규격 검색">
@@ -512,7 +512,7 @@ function renderList(){
     <td><div class="nm">${esc(i.name)}${subOf(i)?' <span class="tag warn" title="'+esc(subNote(i))+'">부기자재 포함</span>':''}</div><div class="sub">${esc(i.spec)}${i.g2bName?' · '+esc(i.g2bName.split(',').slice(1,3).join(',')):''}</div></td>
     <td class="hide-m">${esc(i.mgmt)}<div class="sub">${esc(i.id)}</div></td>
     <td class="hide-m" style="white-space:nowrap">${esc(i.acq)}</td><td class="n hide-m">${won(i.price)}</td>
-    <td>${lifeTag(i)}</td><td>${chkTag(i)}</td><td>${opTag(i)}</td><td class="n">${i.photos.length?'<span class="tag ok">있음</span>':'<span class="sub">없음</span>'}</td><td class="sub" style="max-width:180px;white-space:normal">${esc(i.memo||'')}</td></tr>`).join('')
+    <td>${lifeTag(i)}</td><td>${chkTag(i)}</td><td>${opTag(i)}</td><td class="n">${i.photos.length?'<span class="tag ok">있음</span>':'<span class="sub">실물 없음</span>'}</td><td class="sub" style="max-width:180px;white-space:normal">${esc(i.memo||'')}</td></tr>`).join('')
     ||'<tr><td colspan="11" class="empty">조건에 맞는 기자재가 없습니다.</td></tr>';
   $('#btnMore').hidden=L.length<=shown;$('#btnMore').textContent=`더 보기 (${(L.length-shown).toLocaleString()}건 남음)`;
   $('#selAll').checked=L.length>0&&L.every(i=>sel.has(i.id));
@@ -730,7 +730,7 @@ window.addEventListener('afterprint',()=>$('#print').innerHTML='');
 /* ================= 엑셀 내보내기 ================= */
 function exportXlsx(){if(typeof XLSX==='undefined')return toast('엑셀 모듈 없음');
   const L=outItems();if(!L.length)return toast('내보낼 항목이 없습니다.');
-  const rows=L.map((i,k)=>({연번:k+1,학과:i.dept,실습실:i.room,위치:i.loc||'','대장 기준학과':i.dept0||i.dept,물품분류명:clsOf(i),'운용부서(에듀파인)':i.opDept||'','설치장소(에듀파인)':i.inst||'','설치장소(조서 표기)':instOf(i),'부기자재 확인':subOf(i)?subNote(i):'','대장 실습실명':i.room0||i.room,교과군:i.group,품번:i.pnum,기자재명:i.name,규격:i.spec,기자재관리번호:i.mgmt,물품고유번호:i.id,취득일:i.acq,취득금액:i.price,'적용 내용연수':lifeOf(i),'내용연수 만료일':endOf(i),'사용연수':+used(i).toFixed(1),'연수 경과':isExp(i)?'경과':'미경과','실사 여부':i.chk==='확인'?'실물 있음':i.chk==='실물없음'?'실물 없음':'','실물 위치':i.place||'','불용 신청':i.op==='불용'?'신청':'',불용사유:reasonOf(i),비고:i.memo,'수리비 견적':i.quote||'','경제적 수리한계':i.quote?repairLimit(i):'','사진 유무':i.photos.length?'있음':'없음',G2B목록번호:i.g2b,G2B목록명:i.g2bName}));
+  const rows=L.map((i,k)=>({연번:k+1,학과:i.dept,실습실:i.room,위치:i.loc||'','대장 기준학과':i.dept0||i.dept,물품분류명:clsOf(i),'운용부서(에듀파인)':i.opDept||'','설치장소(에듀파인)':i.inst||'','설치장소(조서 표기)':instOf(i),'부기자재 확인':subOf(i)?subNote(i):'','대장 실습실명':i.room0||i.room,교과군:i.group,품번:i.pnum,기자재명:i.name,규격:i.spec,기자재관리번호:i.mgmt,물품고유번호:i.id,취득일:i.acq,취득금액:i.price,'적용 내용연수':lifeOf(i),'내용연수 만료일':endOf(i),'사용연수':+used(i).toFixed(1),'연수 경과':isExp(i)?'경과':'미경과','실사 여부':i.chk==='확인'?'실물 있음':i.chk==='실물없음'?'실물 없음':'','실물 위치':i.place||'','불용 신청':i.op==='불용'?'신청':'',불용사유:reasonOf(i),비고:i.memo,'수리비 견적':i.quote||'','경제적 수리한계':i.quote?repairLimit(i):'','사진 유무':i.photos.length?'있음':'실물 없음',G2B목록번호:i.g2b,G2B목록명:i.g2bName}));
   const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=Object.keys(rows[0]).map(k=>({wch:Math.min(40,Math.max(8,k.length*2+2))}));
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'불용대상');
   download(`불용대상_${$('#oDept').value||'전체'}_${settings.ref}.xlsx`,new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}
